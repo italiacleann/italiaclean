@@ -1,6 +1,14 @@
-const SUPABASE_URL = 'https://rmdgkqdrrkuihgekmxda.supabase.co';
-const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtZGdrcWRycmt1aWhnZWtteGRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzMjQ2ODMsImV4cCI6MjA5MzkwMDY4M30.HGZcPqx4KC0g2KKmMMh-Lej_G8SEBsPwvv3E_BqicKI';
-const SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtZGdrcWRycmt1aWhnZWtteGRhIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODMyNDY4MywiZXhwIjoyMDkzOTAwNjgzfQ.l4oy-lFtuKeuNxL2sPaGY_Qxx-Lx7Z3caSNuefMySK4';
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://rmdgkqdrrkuihgekmxda.supabase.co';
+const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY;
+
+if (!ANON_KEY || !SERVICE_KEY) {
+  console.error("Error: Supabase keys are not defined in environment variables.");
+  console.error("Please run this script using Node 20+ env-file flag, e.g.:");
+  console.error("  node --env-file=.env listTables.js");
+  console.error("Or set VITE_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY environment variables.");
+  process.exit(1);
+}
 
 async function listExposedTables(key, name) {
   try {
