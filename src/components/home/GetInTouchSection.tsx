@@ -43,41 +43,7 @@ const GetInTouchSection = () => {
           </Link>
         </div>
 
-        {/* Contact Info — location & hours only, no phone/email */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto mb-12">
-          {/* Location */}
-          <div className="group p-[2px] rounded-[22px] bg-gradient-to-br from-[#1F7A63] via-[#FFC857] to-[#1F7A63] shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_36px_rgba(0,0,0,0.1)] hover:-translate-y-1.5 transition-all duration-300">
-            <div className="h-full rounded-[20px] p-8 text-center" style={{ background: "rgba(255,255,255,0.95)", backdropFilter: "blur(16px)" }}>
-              <div className="w-14 h-14 rounded-[16px] flex items-center justify-center mx-auto mb-5 transition-transform duration-300 group-hover:scale-110" style={{ background: "rgba(31,122,99,0.08)" }}>
-                <MapPin className="h-6 w-6 text-[#1F7A63]" />
-              </div>
-              <h3 className="text-[1.2rem] font-bold mb-2 text-[#1F7A63]">{t.footer.location}</h3>
-              <p className="text-[1rem] text-[#3D5A47] font-semibold">{t.footer.locationSub}</p>
-            </div>
-          </div>
 
-          {/* Hours */}
-          <div className="group p-[2px] rounded-[22px] bg-gradient-to-br from-[#1F7A63] via-[#FFC857] to-[#1F7A63] shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_36px_rgba(0,0,0,0.1)] hover:-translate-y-1.5 transition-all duration-300">
-            <div className="h-full rounded-[20px] p-8 text-center" style={{ background: "rgba(255,255,255,0.95)", backdropFilter: "blur(16px)" }}>
-              <div className="w-14 h-14 rounded-[16px] flex items-center justify-center mx-auto mb-5 transition-transform duration-300 group-hover:scale-110" style={{ background: "rgba(31,122,99,0.08)" }}>
-                <Clock className="h-6 w-6 text-[#1F7A63]" />
-              </div>
-              <h3 className="text-[1.2rem] font-bold mb-2 text-[#1F7A63]">{c.visitLabel}</h3>
-              <p className="text-[1rem] text-[#3D5A47]">{c.visitSub}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="text-center mt-4">
-          <div className="inline-block p-[2px] rounded-[50px] bg-gradient-to-r from-[#1F7A63] via-[#FFC857] to-[#1F7A63]">
-          <div className="px-8 py-4 rounded-[48px]" style={{ background: "rgba(255,255,255,0.95)", backdropFilter: "blur(16px)" }}>
-            <p className="text-[1.05rem] text-[#3D5A47]">
-              <span className="font-bold text-[#1F7A63]">{c.hours.split(":")[0]}:</span> {c.hours.split(": ").slice(1).join(": ")}
-            </p>
-            <p className="text-[0.9rem] text-[#5A7560] mt-1 font-bold tracking-wide uppercase">{c.emergency}</p>
-          </div>
-          </div>
-        </div>
       </div>
     </section>
   );

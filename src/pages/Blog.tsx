@@ -1,71 +1,194 @@
-﻿import { SEOHead } from "@/components/SEOHead";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Calendar, Clock, ArrowRight, Phone, BookOpen, Sparkles } from "lucide-react";
+import { SEOHead } from "@/components/SEOHead";
+import { 
+  Calendar, 
+  Clock, 
+  ArrowRight, 
+  Phone, 
+  BookOpen, 
+  Sparkles, 
+  Search, 
+  Mail, 
+  User, 
+  Shield, 
+  Leaf, 
+  Star, 
+  ArrowUpRight, 
+  ChevronRight,
+  MessageSquare,
+  Bookmark,
+  Send,
+  Zap,
+  TrendingUp
+} from "lucide-react";
 import { collectionPage, breadcrumbList, organization, itemList } from "@/lib/schemas";
+import { supabase } from "@/lib/supabase";
+import { toast } from "sonner";
+
+interface BlogPostType {
+  id: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  readTime: string;
+  date: string;
+  image: string;
+  featured?: boolean;
+  author?: string;
+  slug?: string;
+}
 
 const Blog = () => {
-  const blogPosts = [
-    {
-      id: "ultimate-guide-end-of-lease-cleaning",
-      title: "Ultimate Guide to End of Lease Cleaning: Get Your Bond Back",
-      excerpt: "Moving out? Ensure you get your full bond back with our comprehensive end of lease cleaning checklist. Learn what property managers really look for.",
-      category: "End of Lease",
-      readTime: "8 min read",
-      date: "December 15, 2024",
-      image: "/Deep Cleaning.webp",
-      featured: true
-    },
-    {
-      id: "carpet-cleaning-guide-Italy",
-      title: "Professional Carpet Cleaning vs DIY: What You Need to Know",
-      excerpt: "Discover why professional carpet cleaning is worth the investment. Compare costs, results, and health benefits.",
-      category: "Carpet Cleaning",
-      readTime: "6 min read",
-      date: "December 12, 2024",
-      image: "/Carpet steam clean.webp"
-    },
-    {
-      id: "solar-panel-cleaning-efficiency",
-      title: "Solar Panel Cleaning: Boost Your Energy Efficiency by 25%",
-      excerpt: "Learn how dirty solar panels can reduce your energy output and cost you hundreds annually in Italy.",
-      category: "Solar Panel",
-      readTime: "5 min read",
-      date: "December 10, 2024",
-      image: "/solar panel cleaning.webp"
-    },
-    {
-      id: "deep-cleaning-checklist-spring",
-      title: "Spring Deep Cleaning Checklist: Room by Room Guide",
-      excerpt: "Transform your home this spring with our comprehensive deep cleaning checklist for Italian homes.",
-      category: "Deep Cleaning",
-      readTime: "10 min read",
-      date: "December 8, 2024",
-      image: "/House Cleaning.webp"
-    },
-    {
-      id: "commercial-cleaning-productivity",
-      title: "How Clean Offices Boost Employee Productivity by 12%",
-      excerpt: "Research shows clean workspaces significantly impact employee performance and workplace satisfaction.",
-      category: "Commercial",
-      readTime: "7 min read",
-      date: "December 5, 2024",
-      image: "/Commercial cleaning.webp"
-    },
-    {
-      id: "tile-grout-restoration-guide",
-      title: "Tile and Grout Restoration: From Dingy to Sparkling",
-      excerpt: "Restore your tiles to their original beauty with professional cleaning techniques and maintenance tips.",
-      category: "Tile & Grout",
-      readTime: "6 min read",
-      date: "December 3, 2024",
-      image: "/Tile&grout.webp"
-    }
-  ];
-
   const categories = ["All", "End of Lease", "Carpet Cleaning", "Solar Panel", "Deep Cleaning", "Commercial", "Tile & Grout"];
 
+  // Database integration state
+  const [posts, setPosts] = useState<BlogPostType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  
+  // Newsletter signup state
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
+
+  // Dynamic fetch directly from the database table (no hardcoded fallback)
+  useEffect(() => {
+    const fetchBlogPosts = async () => {
+      try {
+        setIsLoading(true);
+        // Attempt to fetch from 'blog_posts' table in Supabase
+        const { data, error } = await supabase
+          .from("blog_posts")
+          .select("*")
+          .order("date", { ascending: false });
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          // Map database structure to React interface dynamically
+          const formattedPosts = data.map((post: any) => ({
+            id: post.slug || post.id,
+            title: post.title,
+            excerpt: post.excerpt,
+            category: post.category,
+            readTime: post.read_time || post.readTime || "5 min read",
+            date: post.publish_date || post.date || new Date(post.created_at).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "long",
+              day: "numeric"
+            }),
+            image: post.blog_image || post.image || "/House Cleaning.webp",
+            featured: post.featured || false,
+            author: post.author || "Italia Clean Team"
+          }));
+          setPosts(formattedPosts);
+        } else {
+          setPosts([]);
+        }
+      } catch (err) {
+        console.warn("Database fetch failed or empty table:", err);
+        setPosts([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchBlogPosts();
+  }, []);
+
+  // Filter posts based on search query and category tab selection
+  const filteredPosts = posts.filter((post) => {
+    const matchesSearch = post.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          post.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === "All" || post.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  // Calculate article counts per category
+  const getCategoryCount = (catName: string) => {
+    if (catName === "All") return posts.length;
+    return posts.filter(p => p.category === catName).length;
+  };
+
+  // Find the featured post for showcase
+  const featuredPost = posts.find(post => post.featured) || posts[0];
+  const gridPosts = filteredPosts.filter(post => post.id !== featuredPost?.id);
+
+  // Newsletter subscription logic
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail || !newsletterEmail.includes("@")) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+
+    setNewsletterSubmitting(true);
+    try {
+      const { error } = await supabase.from("promo_subscribers").insert({
+        email: newsletterEmail.trim().toLowerCase(),
+        source: "blog_newsletter",
+      });
+
+      if (error) {
+        if (error.code === "23505") {
+          toast.info("You're already subscribed to our newsletter! Stay tuned.");
+          setNewsletterEmail("");
+          return;
+        }
+        throw error;
+      }
+
+      toast.success("Welcome! You have successfully subscribed to our expert cleaning newsletter.");
+      setNewsletterEmail("");
+    } catch (err) {
+      console.error("Newsletter error:", err);
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setNewsletterSubmitting(false);
+    }
+  };
+
+  // Skeleton shimmer loaders for premium look & feel
+  const SkeletonCard = () => (
+    <div className="bg-white rounded-3xl p-6 space-y-4 animate-pulse border border-[#071B3B]/5 h-full flex flex-col justify-between">
+      <div className="space-y-4">
+        <div className="aspect-[16/10] bg-[#EAF4F1]/80 rounded-2xl" />
+        <div className="h-3.5 bg-[#EAF4F1]/80 rounded w-1/4" />
+        <div className="h-5.5 bg-[#EAF4F1]/80 rounded w-5/6" />
+        <div className="h-4 bg-[#EAF4F1]/80 rounded w-full" />
+      </div>
+      <div className="pt-4 border-t border-[#071B3B]/5 flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-full bg-[#EAF4F1]/80" />
+          <div className="h-3 bg-[#EAF4F1]/80 rounded w-16" />
+        </div>
+        <div className="h-3 bg-[#EAF4F1]/80 rounded w-16" />
+      </div>
+    </div>
+  );
+
+  const FeaturedSkeleton = () => (
+    <div className="bg-white rounded-3xl p-6 md:p-8 animate-pulse border border-[#071B3B]/5 grid grid-cols-1 lg:grid-cols-12 gap-8 w-full">
+      <div className="lg:col-span-6 min-h-[300px] lg:min-h-[400px] bg-[#EAF4F1]/80 rounded-2xl" />
+      <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+        <div className="h-4 bg-[#EAF4F1]/80 rounded w-1/4" />
+        <div className="h-8 bg-[#EAF4F1]/80 rounded w-3/4" />
+        <div className="h-4 bg-[#EAF4F1]/80 rounded w-full" />
+        <div className="h-4 bg-[#EAF4F1]/80 rounded w-5/6" />
+        <div className="pt-6 border-t border-[#071B3B]/5 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <div className="w-10 h-10 rounded-full bg-[#EAF4F1]/80" />
+            <div className="h-4 bg-[#EAF4F1]/80 rounded w-20" />
+          </div>
+          <div className="h-10 bg-[#EAF4F1]/80 rounded-full w-32" />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#F7F8F4] overflow-x-hidden text-[#071B3B]">
       <SEOHead
         title="Cleaning Tips & Guides Blog | Italia Clean Cleaning Italy"
         description="Expert cleaning advice, industry insights, and professional tips from Italy's trusted cleaning specialists. Learn from 12+ years of experience."
@@ -81,15 +204,6 @@ const Blog = () => {
               { name: "Blog", url: "/blog" },
             ],
           }),
-          itemList({
-            name: "Blog Posts",
-            url: "/blog",
-            items: blogPosts.map((p) => ({
-              name: p.title,
-              url: `/blog/${p.id}`,
-              description: p.excerpt,
-            })),
-          }),
           organization(),
           breadcrumbList([
             { name: "Home", url: "/" },
@@ -98,512 +212,686 @@ const Blog = () => {
         ]}
       />
 
-      {/* -- Hero Section ---------------------------------------- */}
-      <section
-        className="relative flex items-center justify-center overflow-hidden"
-        style={{
-          minHeight: "52vh",
-          background: "linear-gradient(120deg, rgba(5,18,42,0.99) 0%, rgba(8,28,65,0.97) 60%, #1F7A63 100%)",
-        }}
-      >
-        {/* Decorative ring � top right */}
-        <div
-          className="absolute top-[20%] right-[8%] w-20 h-20 rounded-full border-4 border-[#1F7A63] opacity-10 animate-pulse"
-          style={{ animationDuration: "4s" }}
-        />
-        {/* Floating blob � bottom left */}
-        <div
-          className="absolute bottom-[20%] left-[5%] w-14 h-14 bg-[#FFC857] opacity-8 rounded-[60%_40%_70%_30%]"
-          style={{ animation: "float-blob 7s ease-in-out infinite" }}
-        />
-        {/* Small accent dot */}
-        <div
-          className="absolute top-[55%] left-[45%] w-5 h-5 rounded-full bg-[#1F7A63] opacity-10"
-          style={{ animation: "float-blob 9s ease-in-out infinite reverse" }}
-        />
+      {/* Styled Animations for Premium Design Aesthetics */}
+      <style>{`
+        @keyframes float-blob-1 {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          33% { transform: translate(40px, -60px) scale(1.15); }
+          66% { transform: translate(-30px, 30px) scale(0.9); }
+        }
+        @keyframes float-blob-2 {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(-50px, 50px) scale(1.2); }
+        }
+        @keyframes pulse-slow {
+          0%, 100% { opacity: 0.15; }
+          50% { opacity: 0.35; }
+        }
+        @keyframes fade-up {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-float-1 {
+          animation: float-blob-1 14s infinite ease-in-out;
+        }
+        .animate-float-2 {
+          animation: float-blob-2 16s infinite ease-in-out;
+        }
+        .animate-pulse-slow {
+          animation: pulse-slow 8s infinite ease-in-out;
+        }
+        .animate-fade-up {
+          animation: fade-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .sticky-filters {
+          position: sticky;
+          top: 80px;
+          z-index: 40;
+        }
+        .premium-card {
+          transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .premium-card:hover {
+          transform: translateY(-8px);
+          box-shadow: 0 25px 50px -12px rgba(7, 27, 59, 0.12), 0 0 0 1px rgba(15, 123, 101, 0.1);
+        }
+        .text-gradient {
+          background: linear-gradient(135deg, #0F7B65 0%, #E5A937 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .hide-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
 
-        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-36 pb-24 text-center">
+      {/* -- HERO SECTION (Premium Split Layout) ----------------- */}
+      <section className="relative pt-36 pb-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-[#F7F8F4] via-[#EAF4F1] to-[#F7F8F4] overflow-hidden">
+        
+        {/* Floating blurred background shapes */}
+        <div className="absolute top-[15%] left-[-10%] w-[35vw] h-[35vw] rounded-full bg-[#EAF4F1] opacity-50 blur-[80px] pointer-events-none animate-float-1" />
+        <div className="absolute bottom-[10%] right-[-10%] w-[40vw] h-[40vw] rounded-full bg-[#EFE7D7] opacity-40 blur-[100px] pointer-events-none animate-float-2" />
+        <div className="absolute top-[40%] right-[30%] w-24 h-24 rounded-full border-2 border-[#E5A937] opacity-10 animate-pulse-slow pointer-events-none" />
 
-          <div
-            className="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full"
-            style={{ background: "rgba(142,198,63,0.15)", border: "1px solid rgba(142,198,63,0.35)" }}
-          >
-            <BookOpen className="w-4 h-4" style={{ color: "#1F7A63" }} />
-            <span
-              className="text-[0.78rem] font-semibold tracking-widest uppercase"
-              style={{ color: "#1F7A63" }}
-            >
-              Expert Cleaning Tips & Guides
-            </span>
-          </div>
-
-          <h1
-            className="text-white mb-6"
-            style={{
-              fontFamily: "'Montserrat', sans-serif",
-              fontSize: "clamp(1.75rem, 2.8vw, 2.7rem)",
-              fontWeight: 800,
-              lineHeight: "1.18",
-              letterSpacing: "-0.01em",
-            }}
-          >
-            Italia Clean Cleaning Blog
-            <span
-              className="block mt-2"
-              style={{
-                color: "#1F7A63",
-                fontSize: "clamp(1.5rem, 3.5vw, 2.2rem)",
-                fontWeight: 400,
-              }}
-            >
-              Tips, Guides & Industry Insights
-            </span>
-          </h1>
-
-          {/* Divider */}
-          <div className="flex items-center justify-center gap-3 mb-7">
-            <div style={{ width: 48, height: 2, background: "rgba(255,255,255,0.2)" }} />
-            <Sparkles className="w-4 h-4" style={{ color: "#1F7A63" }} />
-            <div style={{ width: 48, height: 2, background: "rgba(255,255,255,0.2)" }} />
-          </div>
-
-          <p
-            className="mb-10 max-w-2xl mx-auto"
-            style={{
-              fontFamily: "'Roboto', sans-serif",
-              fontSize: "1.05rem",
-              lineHeight: "1.75",
-              color: "rgba(255,255,255,0.82)",
-            }}
-          >
-            Professional cleaning advice, industry insights, and expert tips from Italy's trusted cleaning specialists with 12+ years of experience
-          </p>
-
-          {/* Trust badges */}
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {[
-              { value: "6+", label: "Expert Articles" },
-              { value: "12+", label: "Years Experience" },
-              { value: "4.9?", label: "Google Rated" },
-            ].map(({ value, label }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center text-center rounded-xl px-5 py-3"
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  backdropFilter: "blur(10px)",
-                  border: "1px solid rgba(255,255,255,0.14)",
-                }}
-              >
-                <span className="text-[0.95rem] font-bold" style={{ color: "#1F7A63" }}>{value}</span>
-                <span className="text-[0.72rem] mt-0.5" style={{ color: "rgba(255,255,255,0.65)" }}>{label}</span>
+        <div className="max-w-7xl mx-auto relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            {/* LEFT COLUMN: Hero content */}
+            <div className="lg:col-span-7 space-y-6 animate-fade-up">
+              
+              {/* Luxury glass badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#0F7B65]/20 bg-[#0F7B65]/5 backdrop-blur-md">
+                <BookOpen className="w-4 h-4 text-[#0F7B65]" />
+                <span className="text-[0.75rem] font-bold uppercase tracking-wider text-[#0F7B65]">
+                  Expert Cleaning Tips & Guides
+                </span>
               </div>
-            ))}
+
+              {/* Main Heading */}
+              <h1 className="font-extrabold leading-[1.1] tracking-tight text-[#071B3B]"
+                  style={{ fontSize: "clamp(2.2rem, 4.5vw, 3.8rem)" }}>
+                Professional <span className="text-gradient">Cleaning Tips</span> & <span className="text-[#0F7B65]">Expert Guides</span>
+              </h1>
+
+              {/* Subheading */}
+              <p className="text-[1.05rem] md:text-[1.15rem] leading-relaxed text-[#5a7090] max-w-xl font-normal">
+                Discover expert cleaning advice, eco-friendly tips, maintenance guides, and industry insights trusted across Italy.
+              </p>
+
+              {/* CTA Buttons */}
+              <div className="flex flex-wrap gap-4 pt-2">
+                <a href="#blog-catalog"
+                  className="px-8 py-3.5 rounded-full font-bold text-white text-[0.95rem] shadow-lg shadow-[#0F7B65]/25 transition-all duration-300 hover:scale-105"
+                  style={{ background: "#0F7B65" }}
+                  onMouseEnter={e => e.currentTarget.style.background = "#0c6351"}
+                  onMouseLeave={e => e.currentTarget.style.background = "#0F7B65"}>
+                  Explore Articles
+                </a>
+                <Link to="/get-quote"
+                  className="px-8 py-3.5 rounded-full font-bold text-[#071B3B] bg-white border border-[#071B3B]/10 text-[0.95rem] transition-all duration-300 hover:bg-[#F7F8F4] hover:scale-105">
+                  Get Free Quote
+                </Link>
+              </div>
+
+              {/* Statistics row */}
+              <div className="grid grid-cols-3 gap-6 pt-10 border-t border-[#071B3B]/10 max-w-lg">
+                {[
+                  { value: "50+", label: "Expert Articles" },
+                  { value: "12+", label: "Years Experience" },
+                  { value: "4.9★", label: "Google Rating", icon: Star }
+                ].map(({ value, label, icon: Icon }) => (
+                  <div key={label} className="space-y-1">
+                    <span className="block text-2xl md:text-3xl font-extrabold text-[#071B3B] flex items-center gap-1">
+                      {Icon && <Icon className="w-5 h-5 text-[#E5A937] fill-[#E5A937] inline" />}
+                      {value}
+                    </span>
+                    <span className="block text-[0.78rem] font-medium text-[#5a7090] uppercase tracking-wider">{label}</span>
+                  </div>
+                ))}
+              </div>
+
+            </div>
+
+            {/* RIGHT COLUMN: Featured blog preview card */}
+            <div className="lg:col-span-5 relative animate-fade-up" style={{ animationDelay: "150ms" }}>
+              {isLoading ? (
+                <div className="bg-white rounded-3xl p-6 animate-pulse border border-[#071B3B]/5 space-y-4">
+                  <div className="aspect-[4/3] bg-[#EAF4F1]/80 rounded-2xl animate-pulse" />
+                  <div className="h-4 bg-[#EAF4F1]/80 rounded w-1/4" />
+                  <div className="h-6 bg-[#EAF4F1]/80 rounded w-3/4" />
+                  <div className="h-4 bg-[#EAF4F1]/80 rounded w-full" />
+                </div>
+              ) : featuredPost ? (
+                <div className="relative group rounded-3xl overflow-hidden bg-white p-4 shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:shadow-[#071B3B]/15"
+                     style={{ border: "1px solid rgba(15, 123, 101, 0.08)" }}>
+                  
+                  {/* Premium image container */}
+                  <div className="relative overflow-hidden rounded-2xl aspect-[4/3]">
+                    <img src={featuredPost.image} alt={featuredPost.title}
+                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" />
+                    
+                    {/* Dark overlay & badge */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#071B3B]/40 to-transparent pointer-events-none" />
+                    <div className="absolute top-4 left-4">
+                      <span className="px-3.5 py-1.5 rounded-full text-[0.7rem] font-bold tracking-wider uppercase text-white shadow-md"
+                            style={{ background: "#0F7B65" }}>
+                        {featuredPost.category}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Preview content */}
+                  <div className="p-5 space-y-4">
+                    <div className="flex items-center gap-4 text-[0.75rem] text-[#5a7090]">
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-[#E5A937]" />
+                        {featuredPost.date}
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#0F7B65]" />
+                        {featuredPost.readTime}
+                      </span>
+                    </div>
+
+                    <h3 className="text-xl font-bold text-[#071B3B] group-hover:text-[#0F7B65] transition-colors line-clamp-2 leading-snug">
+                      {featuredPost.title}
+                    </h3>
+                    
+                    <p className="text-[0.88rem] text-[#5a7090] line-clamp-2 leading-relaxed">
+                      {featuredPost.excerpt}
+                    </p>
+
+                    <Link to={`/blog/${featuredPost.id}`} 
+                          className="inline-flex items-center gap-2 text-[0.88rem] font-extrabold text-[#0F7B65] group-hover:text-[#071B3B] transition-colors pt-2">
+                      Read Preview Article <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="relative group rounded-3xl overflow-hidden bg-white p-8 border border-[#0F7B65]/10 text-center shadow-lg space-y-4">
+                  <div className="w-12 h-12 rounded-full bg-[#EAF4F1] flex items-center justify-center mx-auto text-[#0F7B65]">
+                    <Sparkles className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-bold text-[#071B3B]">Everything from database!</h4>
+                  <p className="text-xs text-[#5a7090]">Publish posts in the admin panel to display them here live in real-time.</p>
+                </div>
+              )}
+            </div>
+
           </div>
         </div>
 
-        {/* Wave bottom divider */}
-        <div className="absolute bottom-[-2px] left-0 right-0 z-10" style={{ lineHeight: 0 }}>
-          <svg
-            viewBox="0 0 1440 80"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            preserveAspectRatio="none"
-            style={{ width: "100%", height: 70, display: "block" }}
-          >
-            <path
-              d="M0,40 C180,80 360,0 540,40 C720,80 900,0 1080,40 C1260,80 1380,20 1440,40 L1440,80 L0,80 Z"
-              fill="white"
-            />
+        {/* Premium Bottom Wave Accent */}
+        <div className="absolute bottom-[-1px] left-0 right-0 z-10 pointer-events-none">
+          <svg viewBox="0 0 1440 80" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"
+               className="w-full h-14 display-block">
+            <path d="M0,40 C180,80 360,0 540,40 C720,80 900,0 1080,40 C1260,80 1380,20 1440,40 L1440,80 L0,80 Z" fill="#F7F8F4" />
           </svg>
         </div>
       </section>
 
-      {/* -- Featured Article ------------------------------------- */}
-      {blogPosts.filter(post => post.featured).map(post => (
-        <section key={post.id} className="py-16 px-4" style={{ background: "#F0FAF6" }}>
-          <div className="max-w-screen-xl mx-auto">
-            {/* Section label */}
-            <div className="flex items-center gap-3 mb-8">
-              <div style={{ width: 3, height: 24, background: "#1F7A63", borderRadius: 2 }} />
-              <span
-                className="text-sm font-bold uppercase tracking-widest"
-                style={{ color: "#1F7A63" }}
-              >
-                Featured Article
-              </span>
-            </div>
-
-            {/* Gradient-border card */}
-            <div
-              className="rounded-[20px] p-[3px]"
-              style={{ background: "linear-gradient(135deg, #1F7A63, #1F7A63, #1F7A63)" }}
-            >
-              <div className="bg-white rounded-[17px] overflow-hidden grid lg:grid-cols-2">
-                {/* Image */}
-                <div className="relative overflow-hidden" style={{ minHeight: 320 }}>
-                  <img
-                    src={post.image}
-                    alt={post.title}
-                    className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-4 left-4">
-                    <span
-                      className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide"
-                      style={{ background: "#1F7A63", color: "#fff" }}
-                    >
-                      {post.category}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="p-8 lg:p-10 flex flex-col justify-center">
-                  <div className="flex flex-wrap items-center gap-4 mb-4">
-                    <div className="flex items-center gap-2 text-sm" style={{ color: "#5a7090" }}>
-                      <Calendar className="w-4 h-4" style={{ color: "#1F7A63" }} />
-                      <span>{post.date}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm" style={{ color: "#5a7090" }}>
-                      <Clock className="w-4 h-4" style={{ color: "#1F7A63" }} />
-                      <span>{post.readTime}</span>
-                    </div>
-                  </div>
-
-                  <h2
-                    className="mb-4 leading-tight"
-                    style={{
-                      fontFamily: "'Montserrat', sans-serif",
-                      fontSize: "clamp(1.5rem, 2.5vw, 2rem)",
-                      fontWeight: 600,
-                      color: "#1F7A63",
-                    }}
-                  >
-                    {post.title}
-                  </h2>
-
-                  <p
-                    className="mb-8"
-                    style={{
-                      fontFamily: "'Roboto', sans-serif",
-                      fontSize: "1rem",
-                      lineHeight: "1.7",
-                      color: "#5a7090",
-                    }}
-                  >
-                    {post.excerpt}
-                  </p>
-
-                  <Link
-                    to={`/blog/${post.id}`}
-                    className="inline-flex items-center gap-2 font-bold text-white transition-all duration-300 self-start"
-                    style={{
-                      background: "#1F7A63",
-                      borderRadius: "20px 5px 20px 5px",
-                      padding: "12px 28px",
-                      fontSize: "0.95rem",
-                      boxShadow: "0 4px 20px rgba(142,198,63,0.35)",
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLAnchorElement).style.background = "#10365c";
-                      (e.currentTarget as HTMLAnchorElement).style.borderRadius = "5px 20px 5px 20px";
-                      (e.currentTarget as HTMLAnchorElement).style.boxShadow = "0 4px 24px rgba(16,54,92,0.4)";
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLAnchorElement).style.background = "#1F7A63";
-                      (e.currentTarget as HTMLAnchorElement).style.borderRadius = "20px 5px 20px 5px";
-                      (e.currentTarget as HTMLAnchorElement).style.boxShadow = "0 4px 20px rgba(142,198,63,0.35)";
-                    }}
-                  >
-                    Read Full Article
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      ))}
-
-      {/* -- Categories Filter ----------------------------------- */}
-      <section
-        className="py-8 px-4 bg-white"
-        style={{ borderBottom: "1px solid rgba(26,92,138,0.1)" }}
-      >
-        <div className="max-w-screen-xl mx-auto">
-          <div className="flex flex-wrap justify-center gap-3">
-            {categories.map((category, i) => (
-              <button
-                key={category}
-                className="px-5 py-2 text-sm font-semibold transition-all duration-300"
-                style={{
-                  background: i === 0 ? "#1F7A63" : "#F0FAF6",
-                  color: i === 0 ? "#fff" : "#1F7A63",
-                  border: `1.5px solid ${i === 0 ? "#1F7A63" : "rgba(26,92,138,0.15)"}`,
-                  borderRadius: i === 0 ? "20px 5px 20px 5px" : "8px",
-                }}
-                onMouseEnter={(e) => {
-                  if (i !== 0) {
-                    (e.currentTarget as HTMLButtonElement).style.background = "#1F7A63";
-                    (e.currentTarget as HTMLButtonElement).style.color = "#fff";
-                    (e.currentTarget as HTMLButtonElement).style.borderColor = "#1F7A63";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (i !== 0) {
-                    (e.currentTarget as HTMLButtonElement).style.background = "#F0FAF6";
-                    (e.currentTarget as HTMLButtonElement).style.color = "#1F7A63";
-                    (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(26,92,138,0.15)";
-                  }
-                }}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* -- Blog Articles Grid ---------------------------------- */}
-      <section className="py-16 px-4 bg-white">
-        <div className="max-w-screen-xl mx-auto">
-          {/* Section header */}
-          <div className="text-center mb-12">
-            <div
-              className="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full"
-              style={{ background: "rgba(142,198,63,0.12)", border: "1px solid rgba(142,198,63,0.3)" }}
-            >
-              <span
-                className="text-xs font-bold uppercase tracking-widest"
-                style={{ color: "#6fa830" }}
-              >
-                Latest Articles
-              </span>
-            </div>
-
-            <h2
-              className="mb-3"
-              style={{
-                fontFamily: "'Montserrat', sans-serif",
-                fontSize: "clamp(1.8rem, 3vw, 2.4rem)",
-                fontWeight: 600,
-                color: "#1F7A63",
-              }}
-            >
-              Latest Cleaning Tips & Guides
+      {/* -- FEATURED ARTICLE SECTION ---------------------------- */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-[#F7F8F4]">
+        <div className="max-w-7xl mx-auto">
+          
+          {/* Section label */}
+          <div className="flex items-center gap-3 mb-8 animate-fade-up">
+            <span className="w-2.5 h-6 rounded-full" style={{ background: "#0F7B65" }} />
+            <h2 className="text-sm font-extrabold uppercase tracking-widest text-[#071B3B]">
+              Editor's Top Pick
             </h2>
-
-            {/* Decorative divider */}
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <div style={{ width: 60, height: 2, background: "linear-gradient(to right, transparent, #1F7A63)" }} />
-              <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#1F7A63" }} />
-              <div style={{ width: 60, height: 2, background: "linear-gradient(to left, transparent, #1F7A63)" }} />
-            </div>
-
-            <p
-              style={{
-                fontFamily: "'Roboto', sans-serif",
-                fontSize: "0.95rem",
-                color: "#5a7090",
-                maxWidth: 560,
-                margin: "0 auto",
-                lineHeight: "1.65",
-              }}
-            >
-              Stay updated with the latest cleaning techniques, industry trends, and expert advice
-            </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {blogPosts.filter(post => !post.featured).map((post) => (
-              <article
-                key={post.id}
-                className="group bg-white overflow-hidden transition-all duration-300"
-                style={{
-                  borderRadius: 18,
-                  border: "1.5px solid rgba(26,92,138,0.08)",
-                  boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(-6px)";
-                  (e.currentTarget as HTMLElement).style.boxShadow = "0 12px 36px rgba(0,0,0,0.12)";
-                  (e.currentTarget as HTMLElement).style.borderColor = "#1F7A63";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
-                  (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 20px rgba(0,0,0,0.06)";
-                  (e.currentTarget as HTMLElement).style.borderColor = "rgba(26,92,138,0.08)";
-                }}
-              >
-                {/* Image */}
-                <div className="relative overflow-hidden" style={{ height: 200 }}>
-                  <img
-                    src={post.image}
-                    alt={post.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-4 left-4">
-                    <span
-                      className="px-3 py-1 rounded-full text-xs font-bold"
-                      style={{ background: "#1F7A63", color: "#fff" }}
-                    >
-                      {post.category}
+          {isLoading ? (
+            <FeaturedSkeleton />
+          ) : featuredPost ? (
+            /* Horizontal showcase card */
+            <div className="group relative bg-white rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-500 animate-fade-up"
+                 style={{ border: "1px solid rgba(7,27,59,0.06)" }}>
+              
+              <div className="grid grid-cols-1 lg:grid-cols-12">
+                
+                {/* Left Side: Large Image */}
+                <div className="lg:col-span-6 relative min-h-[350px] lg:min-h-[460px] overflow-hidden">
+                  <img src={featuredPost.image} alt={featuredPost.title}
+                       className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  
+                  {/* Premium shading overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#071B3B]/60 via-[#071B3B]/10 to-transparent pointer-events-none" />
+                  
+                  <div className="absolute top-6 left-6">
+                    <span className="px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider text-white shadow-lg"
+                          style={{ background: "#0F7B65" }}>
+                      {featuredPost.category}
                     </span>
                   </div>
                 </div>
 
-                {/* Content */}
-                <div className="p-6">
-                  <div className="flex items-center gap-4 mb-3 text-xs" style={{ color: "#5a7090" }}>
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" style={{ color: "#1F7A63" }} />
-                      <span>{post.date}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" style={{ color: "#1F7A63" }} />
-                      <span>{post.readTime}</span>
-                    </div>
+                {/* Right Side: Article details */}
+                <div className="lg:col-span-6 p-8 md:p-12 flex flex-col justify-center space-y-6">
+                  
+                  {/* Top tags info */}
+                  <div className="flex flex-wrap items-center gap-6 text-[0.82rem] text-[#5a7090]">
+                    <span className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-[#E5A937]" />
+                      {featuredPost.date}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-[#0F7B65]" />
+                      {featuredPost.readTime}
+                    </span>
                   </div>
 
-                  <h3
-                    className="mb-3 leading-snug transition-colors duration-200 group-hover:text-[#1F7A63]"
-                    style={{
-                      fontFamily: "'Montserrat', sans-serif",
-                      fontSize: "1.15rem",
-                      fontWeight: 600,
-                      color: "#1F7A63",
-                    }}
-                  >
-                    {post.title}
+                  {/* Title */}
+                  <h3 className="text-2xl md:text-3.5xl font-extrabold text-[#071B3B] group-hover:text-[#0F7B65] transition-colors leading-tight">
+                    {featuredPost.title}
                   </h3>
 
-                  <p
-                    className="mb-5 line-clamp-3"
-                    style={{
-                      fontFamily: "'Roboto', sans-serif",
-                      fontSize: "0.875rem",
-                      lineHeight: "1.65",
-                      color: "#5a7090",
-                    }}
-                  >
-                    {post.excerpt}
+                  {/* Excerpt */}
+                  <p className="text-[1rem] leading-relaxed text-[#5a7090]">
+                    {featuredPost.excerpt}
                   </p>
 
-                  <Link
-                    to={`/blog/${post.id}`}
-                    className="inline-flex items-center gap-2 font-semibold text-sm transition-all duration-300"
-                    style={{ color: "#1F7A63" }}
-                  >
-                    Read More
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </Link>
+                  {/* Author metadata & CTA */}
+                  <div className="flex flex-wrap items-center justify-between gap-6 pt-4 border-t border-[#071B3B]/10">
+                    
+                    {/* Author block */}
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-[#EAF4F1] border border-[#0F7B65]/10 flex items-center justify-center">
+                        <User className="w-4 h-4 text-[#0F7B65]" />
+                      </div>
+                      <div>
+                        <span className="block text-xs font-medium text-[#5a7090] uppercase tracking-wider">Written By</span>
+                        <span className="block text-sm font-bold text-[#071B3B]">{featuredPost.author || "Italia Clean Team"}</span>
+                      </div>
+                    </div>
+
+                    {/* CTA Button */}
+                    <Link to={`/blog/${featuredPost.id}`}
+                          className="inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-white text-[0.88rem] transition-all duration-300 hover:scale-105 shadow-md shadow-[#0F7B65]/10"
+                          style={{ background: "#0F7B65" }}
+                          onMouseEnter={e => e.currentTarget.style.background = "#0c6351"}
+                          onMouseLeave={e => e.currentTarget.style.background = "#0F7B65"}>
+                      Read Full Article <ArrowUpRight className="w-4 h-4" />
+                    </Link>
+
+                  </div>
+
                 </div>
-              </article>
-            ))}
+
+              </div>
+
+            </div>
+          ) : (
+            <div className="bg-white rounded-3xl p-12 text-center border border-[#0F7B65]/10 animate-fade-up max-w-3xl mx-auto space-y-4">
+              <div className="w-12 h-12 rounded-full bg-[#EAF4F1] flex items-center justify-center mx-auto text-[#0F7B65]">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-[#071B3B]">No Featured Article</h3>
+              <p className="text-sm text-[#5a7090]">Once you write posts in the database, the designated featured post will be highlighted here in high-fidelity layout.</p>
+            </div>
+          )}
+
+        </div>
+      </section>
+
+      {/* -- CATEGORY FILTERS (Modern Animated Sticky Pills) ----- */}
+      <section className="sticky-filters bg-white/90 backdrop-blur-md py-4 border-b border-[#0F7B65]/10 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-4 overflow-x-auto hide-scrollbar">
+            
+            {/* Category tabs list */}
+            <div className="flex items-center gap-2 md:gap-3 py-1 flex-nowrap">
+              {categories.map((category) => {
+                const isActive = selectedCategory === category;
+                return (
+                  <button
+                    key={category}
+                    onClick={() => setSelectedCategory(category)}
+                    className="px-5 py-2.5 rounded-full text-xs font-extrabold tracking-wide uppercase transition-all duration-300 flex items-center gap-2 whitespace-nowrap"
+                    style={{
+                      background: isActive ? "#0F7B65" : "transparent",
+                      color: isActive ? "white" : "#5a7090",
+                      border: `1.5px solid ${isActive ? "#0F7B65" : "rgba(7,27,59,0.08)"}`
+                    }}
+                    onMouseEnter={e => {
+                      if (!isActive) {
+                        e.currentTarget.style.borderColor = "#0F7B65";
+                        e.currentTarget.style.color = "#0F7B65";
+                        e.currentTarget.style.background = "rgba(15, 123, 101, 0.03)";
+                      }
+                    }}
+                    onMouseLeave={e => {
+                      if (!isActive) {
+                        e.currentTarget.style.borderColor = "rgba(7,27,59,0.08)";
+                        e.currentTarget.style.color = "#5a7090";
+                        e.currentTarget.style.background = "transparent";
+                      }
+                    }}>
+                    {category}
+                    <span className="text-[0.68rem] px-2 py-0.5 rounded-full font-bold"
+                          style={{
+                            background: isActive ? "rgba(255,255,255,0.2)" : "rgba(7,27,59,0.06)",
+                            color: isActive ? "#fff" : "#5a7090"
+                          }}>
+                      {getCategoryCount(category)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Quick stats indicator on desktop */}
+            <div className="hidden lg:flex items-center gap-2 text-[0.8rem] font-bold text-[#0F7B65]">
+              <TrendingUp className="w-4 h-4" />
+              <span>Direct Database Integration Active</span>
+            </div>
+
           </div>
         </div>
       </section>
 
-      {/* -- CTA Section ----------------------------------------- */}
-      <section
-        className="py-20 px-4 relative overflow-hidden"
-        style={{ background: "linear-gradient(135deg, #1F7A63 0%, #1F7A63 60%, #1F7A63 100%)" }}
-      >
-        {/* Decorative blobs */}
-        <div
-          className="absolute top-[-80px] right-[-80px] w-64 h-64 rounded-full pointer-events-none"
-          style={{ background: "rgba(142,198,63,0.08)" }}
-        />
-        <div
-          className="absolute bottom-[-60px] left-[-60px] w-48 h-48 rounded-full pointer-events-none"
-          style={{ background: "rgba(142,198,63,0.06)" }}
-        />
+      {/* -- MAIN CATALOG & SIDEBAR SPLIT LAYOUT ----------------- */}
+      <section id="blog-catalog" className="py-16 px-4 sm:px-6 lg:px-8 bg-[#F7F8F4]">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            
+            {/* LEFT PANEL: Blog Grid (8 Columns on Desktop) */}
+            <div className="lg:col-span-8 space-y-12">
+              
+              {/* Dynamic Header */}
+              <div className="space-y-2 animate-fade-up">
+                <span className="text-xs font-bold text-[#E5A937] uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 fill-[#E5A937]" /> Current Selection
+                </span>
+                <h2 className="text-2xl md:text-3.5xl font-extrabold text-[#071B3B]">
+                  {selectedCategory === "All" ? "All Cleaning Tips & Guides" : `${selectedCategory} Guides`}
+                </h2>
+              </div>
 
-        <div className="max-w-screen-xl mx-auto text-center relative z-10">
-          <div
-            className="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full"
-            style={{ background: "rgba(142,198,63,0.15)", border: "1px solid rgba(142,198,63,0.35)" }}
-          >
-            <span
-              className="text-[0.78rem] font-semibold tracking-widest uppercase"
-              style={{ color: "#1F7A63" }}
-            >
+              {/* Grid Section or Loading Skeletons */}
+              {isLoading ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <SkeletonCard />
+                  <SkeletonCard />
+                  <SkeletonCard />
+                  <SkeletonCard />
+                </div>
+              ) : gridPosts.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {gridPosts.map((post) => (
+                    <article key={post.id}
+                             className="group flex flex-col h-full bg-white rounded-3xl overflow-hidden premium-card premium-card-shadow transition-all duration-400 animate-fade-up">
+                      
+                      {/* Post Card Image */}
+                      <div className="relative aspect-[16/10] overflow-hidden bg-[#EAF4F1]">
+                        <img src={post.image} alt={post.title} loading="lazy"
+                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        
+                        <div className="absolute top-4 left-4">
+                          <span className="px-3.5 py-1.5 rounded-full text-[0.68rem] font-bold uppercase tracking-wider text-white shadow-sm"
+                                style={{ background: "#0F7B65" }}>
+                            {post.category}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Card Content details */}
+                      <div className="p-6 flex flex-col justify-between flex-grow space-y-4">
+                        
+                        <div className="space-y-2">
+                          {/* Meta tags */}
+                          <div className="flex items-center gap-4 text-[0.72rem] text-[#5a7090]">
+                            <span className="flex items-center gap-1">
+                              <Calendar className="w-3.5 h-3.5 text-[#E5A937]" />
+                              {post.date}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-[#0F7B65]" />
+                              {post.readTime}
+                            </span>
+                          </div>
+
+                          {/* Title */}
+                          <h3 className="text-[1.15rem] font-extrabold text-[#071B3B] group-hover:text-[#0F7B65] transition-colors leading-snug line-clamp-2">
+                            {post.title}
+                          </h3>
+
+                          {/* Excerpt */}
+                          <p className="text-[0.88rem] leading-relaxed text-[#5a7090] line-clamp-2">
+                            {post.excerpt}
+                          </p>
+                        </div>
+
+                        {/* Card Actions Footer */}
+                        <div className="flex items-center justify-between pt-4 border-t border-[#071B3B]/5 mt-auto">
+                          <div className="flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-full bg-[#EAF4F1] flex items-center justify-center text-[0.7rem] font-bold text-[#0F7B65]">
+                              IC
+                            </div>
+                            <span className="text-[0.78rem] font-bold text-[#071B3B]">{post.author || "Italia Clean"}</span>
+                          </div>
+
+                          <Link to={`/blog/${post.id}`}
+                                className="inline-flex items-center gap-1.5 text-[0.8rem] font-extrabold text-[#0F7B65] group-hover:text-[#E5A937] transition-colors">
+                            Read Article <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                          </Link>
+                        </div>
+
+                      </div>
+
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                /* Dynamic Premium Empty State (since fallback articles have been completely deleted from visual rendering) */
+                <div className="text-center py-16 px-6 bg-white rounded-3xl border border-[#0F7B65]/10 shadow-sm space-y-6 animate-fade-up">
+                  <div className="w-16 h-16 rounded-full bg-[#EAF4F1] flex items-center justify-center mx-auto text-[#0F7B65]">
+                    <BookOpen className="w-8 h-8" />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-bold text-[#071B3B]">Welcome to the Italia Clean Blog</h3>
+                    <p className="text-sm text-[#5a7090] max-w-md mx-auto leading-relaxed">
+                      We are currently preparing and curating our professional eco-friendly cleaning checklists and tips. Check back soon as we publish straight from our database!
+                    </p>
+                  </div>
+                  <Link to="/get-quote" className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-extrabold uppercase text-white bg-[#0F7B65] hover:bg-[#0c6351] transition-all">
+                    Get Free Quote <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              )}
+
+            </div>
+
+            {/* RIGHT PANEL: Sidebar (4 Columns on Desktop, hidden on Mobile) */}
+            <aside className="lg:col-span-4 space-y-8">
+              
+              {/* Box 1: Search Input */}
+              <div className="bg-white p-6 rounded-3xl shadow-sm border border-[#071B3B]/5 space-y-4">
+                <h4 className="text-sm font-extrabold uppercase tracking-wider text-[#071B3B] flex items-center gap-2">
+                  <Search className="w-4 h-4 text-[#0F7B65]" /> Search Articles
+                </h4>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Search keywords..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-4 pr-10 py-3 rounded-full text-sm bg-[#F7F8F4] border border-[#071B3B]/10 focus:outline-none focus:border-[#0F7B65] text-[#071B3B]"
+                  />
+                  <Search className="w-4 h-4 text-[#5a7090] absolute right-4 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              {/* Box 2: Categories quick selection list */}
+              <div className="bg-white p-6 rounded-3xl shadow-sm border border-[#071B3B]/5 space-y-4">
+                <h4 className="text-sm font-extrabold uppercase tracking-wider text-[#071B3B] flex items-center gap-2">
+                  <Bookmark className="w-4 h-4 text-[#E5A937]" /> Browse Categories
+                </h4>
+                <div className="space-y-2">
+                  {categories.map(cat => (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      className="w-full flex items-center justify-between p-2.5 rounded-xl text-xs font-bold text-left transition-all duration-200 hover:bg-[#EAF4F1]"
+                      style={{
+                        background: selectedCategory === cat ? "rgba(15,123,101,0.08)" : "transparent",
+                        color: selectedCategory === cat ? "#0F7B65" : "#071B3B"
+                      }}>
+                      <span>{cat}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[0.68rem] bg-[#071B3B]/5 text-[#5a7090]">{getCategoryCount(cat)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Box 3: Recent articles list */}
+              {posts.length > 0 && (
+                <div className="bg-white p-6 rounded-3xl shadow-sm border border-[#071B3B]/5 space-y-4">
+                  <h4 className="text-sm font-extrabold uppercase tracking-wider text-[#071B3B] flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-[#0F7B65]" /> Popular Posts
+                  </h4>
+                  <div className="space-y-4">
+                    {posts.slice(0, 3).map(p => (
+                      <Link key={p.id} to={`/blog/${p.id}`} className="flex items-center gap-4 group">
+                        <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-[#EAF4F1]">
+                          <img src={p.image} alt={p.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="block text-xs text-[#5a7090] font-semibold">{p.date}</span>
+                          <span className="block text-[0.88rem] font-bold text-[#071B3B] group-hover:text-[#0F7B65] transition-colors line-clamp-2 leading-tight">
+                            {p.title}
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Box 4: Editorial Premium Newsletter Signup */}
+              <div className="bg-gradient-to-br from-[#071B3B] to-[#0A2652] p-8 rounded-3xl text-white shadow-lg space-y-6 relative overflow-hidden">
+                <div className="absolute top-[-50px] right-[-50px] w-36 h-36 rounded-full bg-[#0F7B65] opacity-20 blur-xl pointer-events-none" />
+                
+                <div className="space-y-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[0.65rem] font-bold tracking-wider uppercase bg-white/10 text-[#E5A937]">
+                    <Mail className="w-3.5 h-3.5" /> Newsletter
+                  </span>
+                  <h4 className="text-lg font-extrabold">Get Luxury Cleaning Insights</h4>
+                  <p className="text-[0.78rem] leading-relaxed text-white/70">
+                    Subscribe to receive premium eco-friendly cleaning checklists, special offers, and professional Italian home care insights direct to your inbox.
+                  </p>
+                </div>
+
+                <form onSubmit={handleNewsletterSubmit} className="space-y-3">
+                  <div className="relative">
+                    <input
+                      type="email"
+                      placeholder="Your email address"
+                      value={newsletterEmail}
+                      onChange={e => setNewsletterEmail(e.target.value)}
+                      required
+                      className="w-full pl-4 pr-10 py-3 rounded-full text-xs bg-white/10 text-white placeholder-white/40 border border-white/10 focus:outline-none focus:border-[#E5A937]"
+                    />
+                    <Send className="w-3.5 h-3.5 text-white/40 absolute right-4 top-1/2 -translate-y-1/2" />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={newsletterSubmitting}
+                    className="w-full py-3 rounded-full text-xs font-extrabold uppercase bg-[#E5A937] hover:bg-[#cca22b] text-[#071B3B] transition-all duration-300 flex items-center justify-center gap-2">
+                    {newsletterSubmitting ? "Subscribing..." : "Subscribe Now"}
+                  </button>
+                </form>
+
+                <p className="text-[0.65rem] text-center text-white/50">
+                  Unsubscribe anytime. We value your absolute privacy.
+                </p>
+              </div>
+
+              {/* Box 5: Booking Quote CTA Box */}
+              <div className="bg-[#EAF4F1] p-8 rounded-3xl border border-[#0F7B65]/20 text-[#071B3B] space-y-6 text-center">
+                <div className="w-12 h-12 rounded-full bg-[#0F7B65]/10 flex items-center justify-center mx-auto text-[#0F7B65]">
+                  <MessageSquare className="w-6 h-6" />
+                </div>
+                <div className="space-y-2">
+                  <h4 className="text-lg font-extrabold">Looking for Cleaners in Italy?</h4>
+                  <p className="text-[0.85rem] leading-relaxed text-[#5a7090]">
+                    Save time and book our professional insured team for residential, commercial, or deep spring cleaning services!
+                  </p>
+                </div>
+                <Link to="/get-quote"
+                      className="block w-full py-3.5 rounded-full text-xs font-extrabold uppercase bg-[#0F7B65] hover:bg-[#0c6351] text-white transition-all duration-300 shadow-md shadow-[#0F7B65]/10">
+                  Get Instant Online Quote
+                </Link>
+              </div>
+
+            </aside>
+
+          </div>
+        </div>
+      </section>
+
+      {/* -- REDESIGNED CTA SECTION ------------------------------- */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-gradient-to-br from-[#0F7B65] via-[#0D6D59] to-[#071B3B] text-white">
+        
+        {/* Floating blurred premium glowing decorative elements */}
+        <div className="absolute top-[-100px] left-[-100px] w-72 h-72 rounded-full bg-[#E5A937] opacity-25 blur-[100px] pointer-events-none animate-float-1" />
+        <div className="absolute bottom-[-80px] right-[-80px] w-96 h-96 rounded-full bg-[#0F7B65] opacity-35 blur-[120px] pointer-events-none animate-float-2" />
+        
+        <div className="max-w-4xl mx-auto text-center relative z-10 space-y-8">
+          
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/20 bg-white/5 backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-[#E5A937] animate-pulse" />
+            <span className="text-[0.75rem] font-bold tracking-widest uppercase text-white">
               Professional Cleaning Services
             </span>
           </div>
 
-          <h2
-            className="text-white mb-5"
-            style={{
-              fontFamily: "'Montserrat', sans-serif",
-              fontSize: "clamp(1.8rem, 3vw, 2.6rem)",
-              fontWeight: 600,
-            }}
-          >
-            Need Professional Cleaning Services?
+          <h2 className="font-extrabold leading-tight text-white"
+              style={{ fontSize: "clamp(2rem, 4.5vw, 3rem)" }}>
+            Need Professional Cleaning Services in Italy?
           </h2>
 
-          <p
-            className="mb-10 max-w-2xl mx-auto"
-            style={{
-              fontFamily: "'Roboto', sans-serif",
-              fontSize: "1rem",
-              lineHeight: "1.7",
-              color: "rgba(255,255,255,0.80)",
-            }}
-          >
-            Ready to experience the Italia Clean difference? Get a free quote for any of our professional cleaning services
+          <p className="text-[1.05rem] md:text-[1.15rem] leading-relaxed text-white/80 max-w-2xl mx-auto">
+            Book trusted residential and commercial cleaning services with Italia Clean. We cover Rome, Milan, Naples, Florence, and all major Italian regions.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              to="/get-quote"
-              className="inline-flex items-center justify-center font-bold text-white transition-all duration-300"
-              style={{
-                background: "#1F7A63",
-                borderRadius: "20px 5px 20px 5px",
-                padding: "14px 36px",
-                fontSize: "1rem",
-                boxShadow: "0 6px 24px rgba(142,198,63,0.4)",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.background = "#166B54";
-                (e.currentTarget as HTMLAnchorElement).style.borderRadius = "5px 20px 5px 20px";
-                (e.currentTarget as HTMLAnchorElement).style.boxShadow = "0 10px 32px rgba(142,198,63,0.5)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.background = "#1F7A63";
-                (e.currentTarget as HTMLAnchorElement).style.borderRadius = "20px 5px 20px 5px";
-                (e.currentTarget as HTMLAnchorElement).style.boxShadow = "0 6px 24px rgba(142,198,63,0.4)";
-              }}
-            >
-              See Your Price Now
+          {/* Action CTAs */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
+            
+            <Link to="/get-quote"
+                  className="inline-flex items-center justify-center font-bold text-[1rem] px-12 py-4 transition-all duration-300 shadow-xl shadow-[#FFC857]/10"
+                  style={{ background: "#FFC857", color: "#1F7A63", borderRadius: "20px 5px 20px 5px" }}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLAnchorElement).style.background = "#E6A820";
+                    (e.currentTarget as HTMLAnchorElement).style.borderRadius = "5px 20px 5px 20px";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLAnchorElement).style.background = "#FFC857";
+                    (e.currentTarget as HTMLAnchorElement).style.borderRadius = "20px 5px 20px 5px";
+                  }}>
+              Get Instant Quote
             </Link>
 
-            <a
-              href="tel:03148932631"
-              className="inline-flex items-center justify-center font-bold text-white transition-all duration-300"
-              style={{
-                border: "2px solid rgba(255,255,255,0.55)",
-                borderRadius: "20px 5px 20px 5px",
-                padding: "14px 36px",
-                fontSize: "1rem",
-                background: "rgba(255,255,255,0.07)",
-                backdropFilter: "blur(8px)",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.background = "rgba(255,255,255,0.16)";
-                (e.currentTarget as HTMLAnchorElement).style.borderRadius = "5px 20px 5px 20px";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.background = "rgba(255,255,255,0.07)";
-                (e.currentTarget as HTMLAnchorElement).style.borderRadius = "20px 5px 20px 5px";
-              }}
-            >
-              <Phone className="mr-2 h-5 w-5" />
-              Call 03148932631
+            <a href="https://wa.me/3903148932631" target="_blank" rel="noopener noreferrer"
+               className="inline-flex items-center justify-center font-bold text-[1rem] px-12 py-4 transition-all duration-300 border-2 border-white/50 text-white bg-transparent"
+               style={{ borderRadius: "20px 5px 20px 5px" }}
+               onMouseEnter={(e) => {
+                 (e.currentTarget as HTMLAnchorElement).style.background = "rgba(255,255,255,0.1)";
+                 (e.currentTarget as HTMLAnchorElement).style.borderRadius = "5px 20px 5px 20px";
+                 (e.currentTarget as HTMLAnchorElement).style.borderColor = "white";
+               }}
+               onMouseLeave={(e) => {
+                 (e.currentTarget as HTMLAnchorElement).style.background = "transparent";
+                 (e.currentTarget as HTMLAnchorElement).style.borderRadius = "20px 5px 20px 5px";
+                 (e.currentTarget as HTMLAnchorElement).style.borderColor = "rgba(255,255,255,0.55)";
+               }}>
+              <Phone className="w-5 h-5 mr-2" /> WhatsApp Us
             </a>
+
           </div>
+
+          {/* Luxury trust indicators grid */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-12 border-t border-white/10 max-w-3xl mx-auto">
+            {[
+              { icon: Shield, text: "Fully Insured Team" },
+              { icon: Leaf, text: "Eco-Friendly Products" },
+              { icon: Zap, text: "Same-Day Service" },
+              { icon: Star, text: "4.9 Google Rated" }
+            ].map(({ icon: Icon, text }) => (
+              <div key={text} className="flex flex-col items-center space-y-2 text-center">
+                <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-[#E5A937]">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-white/80">{text}</span>
+              </div>
+            ))}
+          </div>
+
         </div>
       </section>
     </div>

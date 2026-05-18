@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SEOHead } from "@/components/SEOHead";
 import {
   Star, Users, Trophy, Clock, Award, Heart, CheckCircle, Leaf,
@@ -327,32 +327,8 @@ const About = () => {
         ]}
       />
 
-      {/* ── 1. HERO — cinematic ─────────────────────────────────────── */}
-      <section
-        className="relative min-h-[88vh] flex items-center justify-center px-4 text-center overflow-hidden bg-cover bg-center"
-        style={{
-          backgroundImage: "url('/new/hero.jpg')",
-          backgroundPosition: "center 30%",
-        }}
-      >
-        {/* Cinematic overlay */}
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(10,29,53,0.65) 0%, rgba(31,122,99,0.5) 55%, rgba(31,122,99,0.85) 100%)",
-          }}
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse at 30% 30%, rgba(255,200,87,0.18), transparent 60%)",
-          }}
-        />
-
+      {/* ── 1. HERO — modern 2-column ─────────────────────────────────────── */}
+      <section className="relative min-h-[85vh] flex items-center overflow-hidden pt-28 pb-16 lg:pt-36 lg:pb-24 bg-gradient-to-br from-[#F5F7F6] to-white">
         {/* Decorative floats */}
         <div
           aria-hidden
@@ -374,112 +350,121 @@ const About = () => {
           aria-hidden
           className="absolute top-[55%] right-[14%] w-10 h-10 rounded-full opacity-20"
           style={{
-            background: "white",
+            background: "#1F7A63",
             animation: "iclFloat 11s ease-in-out infinite",
           }}
         />
 
-        <div className="relative z-10 w-full max-w-5xl mx-auto pt-32 pb-32">
-          <div
-            className="inline-flex items-center gap-2 mb-6 px-5 py-2 rounded-full"
-            style={{
-              background: "rgba(255,200,87,0.18)",
-              border: "1px solid rgba(255,200,87,0.45)",
-              backdropFilter: "blur(12px)",
-            }}
-          >
-            <Star className="w-3.5 h-3.5" style={{ color: "#FFC857", fill: "#FFC857" }} />
-            <span
-              className="font-bold tracking-[0.18em] uppercase"
-              style={{ fontSize: "0.72rem", color: "#FFC857" }}
-            >
-              About Italia Clean — Est. 2012
-            </span>
-          </div>
-
-          <h1
-            className="text-white mb-5"
-            style={{
-              fontFamily: "'Montserrat', sans-serif",
-              fontSize: "clamp(2rem, 3.5vw, 2.6rem)",
-              fontWeight: 800,
-              lineHeight: 1.2,
-            }}
-          >
-            Cleaning homes with{" "}
-            <span
-              style={{
-                background: "linear-gradient(120deg, #FFC857 0%, #FFE9A8 50%, #FFC857 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-              }}
-            >
-              care, precision
-            </span>{" "}
-            <br className="hidden md:block" />
-            and Italian excellence.
-          </h1>
-
-          <p
-            className="mb-8 max-w-2xl mx-auto"
-            style={{
-              fontFamily: "'Roboto', sans-serif",
-              fontSize: "16px",
-              fontWeight: 400,
-              lineHeight: 1.5,
-              color: "rgba(255,255,255,0.85)",
-              textShadow: "0 1px 8px rgba(0,0,0,0.4)",
-            }}
-          >
-            We're a family-rooted cleaning company that's been making Italian homes
-            sparkle since 2012. Trained teams, eco-safe products, and a 100%
-            satisfaction guarantee — every single time.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-            <LeafBtn href="/get-quote" size="lg" color="orange">
-              Book Your Clean
-              <ArrowRight className="w-4 h-4" />
-            </LeafBtn>
-            <a
-              href={`mailto:${EMAIL}`}
-              className="inline-flex items-center gap-2 font-bold rounded-full px-7 py-3.5 text-[0.92rem] transition-all duration-300 hover:-translate-y-0.5"
-              style={{
-                background: "rgba(255,255,255,0.14)",
-                color: "white",
-                border: "1.5px solid rgba(255,255,255,0.35)",
-                backdropFilter: "blur(8px)",
-              }}
-            >
-              <Mail className="w-4 h-4" />
-              Email us
-            </a>
-          </div>
-
-          {/* Floating badges */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-2xl mx-auto">
-            {[
-              { icon: Leaf, label: "Eco Friendly" },
-              { icon: Shield, label: "Trusted Team" },
-              { icon: Award, label: "Professional Service" },
-              { icon: Star, label: "4.9★ Rated" },
-            ].map(({ icon: Icon, label }, i) => (
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            {/* Left Column: Content */}
+            <div className="lg:col-span-7 flex flex-col items-start text-left">
               <div
-                key={i}
-                className="inline-flex items-center gap-2 rounded-full px-4 py-2"
+                className="inline-flex items-center gap-2 mb-6 px-5 py-2 rounded-full"
                 style={{
-                  background: "rgba(255,255,255,0.1)",
-                  border: "1px solid rgba(255,255,255,0.22)",
-                  backdropFilter: "blur(12px)",
+                  background: "rgba(31,122,99,0.06)",
+                  border: "1px solid rgba(31,122,99,0.15)",
                 }}
               >
-                <Icon className="w-3.5 h-3.5" style={{ color: "#FFC857" }} />
-                <span className="text-white font-semibold text-[0.78rem]">
-                  {label}
+                <Star className="w-3.5 h-3.5" style={{ color: "#E6A820", fill: "#E6A820" }} />
+                <span
+                  className="font-bold tracking-[0.18em] uppercase"
+                  style={{ fontSize: "0.72rem", color: "#1F7A63" }}
+                >
+                  About Italia Clean — Est. 2012
                 </span>
               </div>
-            ))}
+
+              <h1
+                className="mb-5"
+                style={{
+                  fontFamily: "'Montserrat', sans-serif",
+                  fontSize: "clamp(2rem, 3.5vw, 2.8rem)",
+                  fontWeight: 800,
+                  lineHeight: 1.2,
+                  color: "#1F7A63"
+                }}
+              >
+                Cleaning homes with{" "}
+                <span style={{ color: "#E6A820" }}>
+                  care, precision
+                </span>{" "}
+                and Italian excellence.
+              </h1>
+
+              <p
+                className="mb-8 max-w-xl text-[1.02rem] leading-[1.7]"
+                style={{
+                  fontFamily: "'Roboto', sans-serif",
+                  fontWeight: 400,
+                  color: "#5a7090",
+                }}
+              >
+                We're a family-rooted cleaning company that's been making Italian homes
+                sparkle since 2012. Trained teams, eco-safe products, and a 100%
+                satisfaction guarantee — every single time.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center gap-4 mb-10 w-full sm:w-auto">
+                <LeafBtn href="/get-quote" size="lg" color="orange">
+                  Book Your Clean
+                  <ArrowRight className="w-4 h-4" />
+                </LeafBtn>
+                <a
+                  href={`mailto:${EMAIL}`}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-bold rounded-full px-7 py-3.5 text-[0.92rem] transition-all duration-300 hover:-translate-y-0.5"
+                  style={{
+                    background: "rgba(31,122,99,0.06)",
+                    color: "#1F7A63",
+                    border: "1.5px solid rgba(31,122,99,0.18)",
+                  }}
+                >
+                  <Mail className="w-4 h-4" />
+                  Email us
+                </a>
+              </div>
+
+              {/* Floating badges */}
+              <div className="flex flex-wrap items-center gap-2.5 max-w-2xl">
+                {[
+                  { icon: Leaf, label: "Eco Friendly" },
+                  { icon: Shield, label: "Trusted Team" },
+                  { icon: Award, label: "Professional Service" },
+                  { icon: Star, label: "4.9★ Rated" },
+                ].map(({ icon: Icon, label }, i) => (
+                  <div
+                    key={i}
+                    className="inline-flex items-center gap-2 rounded-full px-4 py-2"
+                    style={{
+                      background: "rgba(31,122,99,0.04)",
+                      border: "1px solid rgba(31,122,99,0.08)",
+                    }}
+                  >
+                    <Icon className="w-3.5 h-3.5" style={{ color: "#E6A820" }} />
+                    <span className="font-semibold text-[0.78rem]" style={{ color: "#1F7A63" }}>
+                      {label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Column: Image */}
+            <div className="lg:col-span-5 flex justify-center">
+              <div className="relative w-full max-w-[480px]">
+                {/* Gold accent box in background */}
+                <div className="absolute -top-4 -left-4 w-full h-full rounded-[32px] bg-[#FFC857]/20 -z-10" />
+                <div className="w-full aspect-[4/5] sm:aspect-[4/3] lg:aspect-[4/5] rounded-[32px] overflow-hidden shadow-[0_20px_50px_rgba(31,122,99,0.15)] border-4 border-white transition-all duration-500 hover:scale-[1.02]">
+                  <img
+                    src="/new/hero-new.png"
+                    alt="Italia Clean Professional Team"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 

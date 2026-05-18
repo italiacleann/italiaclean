@@ -17,7 +17,6 @@ const Layout = () => {
     // Pages whose hero has a full-bleed dark background — navbar starts transparent
     const transparentNavRoutes = [
         '/',
-        '/about',
         '/contact',
         '/pricing',
         '/services/residential',

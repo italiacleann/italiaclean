@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Star, Shield, Leaf, Award } from "lucide-react";
-import heroImage from "/new/hero.jpg";
+import heroImage from "/new/hero-new.png";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 const HeroSection = () => {

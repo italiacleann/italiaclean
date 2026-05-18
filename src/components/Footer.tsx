@@ -47,6 +47,7 @@ const Footer = () => {
                   src="/logo.png"
                   alt="Italia Clean Professional Cleaning Services"
                   className="h-14 sm:h-16 w-auto max-w-[200px] object-contain"
+                  style={{ filter: "brightness(0) invert(1)" }}
                 />
               </Link>
               <p className="text-[0.82rem] leading-relaxed mb-5" style={{ color: "rgba(255,255,255,0.6)" }}>

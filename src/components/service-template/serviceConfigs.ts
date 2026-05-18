@@ -1,4 +1,4 @@
-﻿import {
+import {
   Home, Briefcase, Users, Building2, Key, Heart,
   Flame, Droplets, Layers, Eye, Zap, Waves, Sun, Wind,
   Clock, Shield, Leaf, Award, Star, ThumbsUp, Sparkles,
@@ -95,7 +95,7 @@ export const residentialConfig: ServicePageConfig = {
       "Eco-friendly, child & pet-safe products throughout",
       "Consistent team who knows your home inside out",
     ],
-    image: "/Landing/v6.jpeg",
+    image: "/new/overview_residential_cleaning.png",
     imageAlt: "Professional Italia Clean team performing thorough residential cleaning in an Italian home",
   },
   included: [
@@ -187,7 +187,7 @@ export const endOfLeaseConfig: ServicePageConfig = {
       "100% bond back guarantee — re-clean free if needed",
       "Same-day and urgent bookings available 7 days a week",
     ],
-    image: "/Landing/v7.jpeg",
+    image: "/services/end-of-lease.jpg",
     imageAlt: "Clean sparkling kitchen and bathroom after professional bond clean by Italia Clean Italy",
   },
   included: [
@@ -279,7 +279,7 @@ export const carpetConfig: ServicePageConfig = {
       "Advanced stain removal for wine, coffee, pet accidents and more",
       "Fast-dry technology — walk on your carpets within hours",
     ],
-    image: "/Landing/v1.jpeg",
+    image: "/services/carpet.jpg",
     imageAlt: "Before and after carpet steam cleaning — stain-free results by Italia Clean in Italy",
   },
   included: [
@@ -370,7 +370,7 @@ export const deepCleaningConfig: ServicePageConfig = {
       "Perfect for spring cleaning, post-renovation and pre-move preparation",
       "Commercial-grade equipment and eco-friendly products throughout",
     ],
-    image: "/Landing/v2.jpeg",
+    image: "/new/overview_deep_cleaning.png",
     imageAlt: "Inside of spotless oven and kitchen cleaned during a professional deep clean in an Italian home",
   },
   included: [
@@ -461,7 +461,7 @@ export const commercialConfig: ServicePageConfig = {
       "Police-checked, security-trained cleaning professionals",
       "Custom cleaning plans tailored to your industry and workspace",
     ],
-    image: "/Landing/v3.jpeg",
+    image: "/new/overview_commercial_cleaning.png",
     imageAlt: "Clean retail storefront and office common areas maintained by Italia Clean commercial cleaners",
   },
   included: [
@@ -734,7 +734,7 @@ export const solarPanelConfig: ServicePageConfig = {
       "Pure water, no chemicals — safe for all panel types and warranties",
       "Residential and large commercial solar systems serviced",
     ],
-    image: "/Landing/v6.jpeg",
+    image: "/services/solar.jpg",
     imageAlt: "Technician safely cleaning rooftop solar panels with pure water equipment across Italy",
   },
   included: [
@@ -825,7 +825,7 @@ export const pressureWashingConfig: ServicePageConfig = {
       "Eco-friendly cleaning agents that protect gardens and waterways",
       "Driveways, patios, decks, fences, walls and building exteriors",
     ],
-    image: "/Landing/v7.jpeg",
+    image: "/new/overview_pressure_washing.png",
     imageAlt: "Before and after pressure washing — clean paved path and exterior walls by Italia Clean Italy",
   },
   included: [
