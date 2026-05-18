@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Solid Luxury Soft-Cream Background Circle to prevent black/transparent browser tab issues -->
+  <circle cx="256" cy="256" r="248" fill="#F9F6EF" />
+  <circle cx="256" cy="256" r="230" fill="#F9F6EF" stroke="#E5A937" stroke-width="12" />
+  
+  <!-- Outer Deep Green Elegant Circle -->
+  <circle cx="256" cy="256" r="200" fill="#0F7B65" />
+  
+  <!-- Beautiful Gold Sparkle/Diamond Star 1 -->
+  <path d="M256,105 Q256,195 166,195 Q256,195 256,285 Q256,195 346,195 Q256,195 256,105 Z" fill="#FFC857" />
+  
+  <!-- Gold Sparkle/Diamond Star 2 (offset) -->
+  <path d="M360,215 Q360,255 320,255 Q360,255 360,295 Q360,255 400,255 Q360,255 360,215 Z" fill="#E5A937" />
+  
+  <!-- Small Elegant Gold Sparkle 3 -->
+  <path d="M165,245 Q165,275 135,275 Q165,275 165,305 Q165,275 195,275 Q165,275 165,245 Z" fill="#FFEAA7" />
+
+  <!-- Clean Wave/Arc across the bottom in Soft-Cream -->
+  <path d="M110,380 Q256,320 402,380 Q256,410 110,380 Z" fill="#F9F6EF" />
+</svg>

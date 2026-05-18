@@ -26,6 +26,8 @@ import { collectionPage, breadcrumbList, organization, itemList } from "@/lib/sc
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 
+import { defaultBlogPosts } from "@/data/blogData";
+
 interface BlogPostType {
   id: string;
   title: string;
@@ -61,7 +63,7 @@ const Blog = () => {
         const { data, error } = await supabase
           .from("blog_posts")
           .select("*")
-          .order("date", { ascending: false });
+          .order("created_at", { ascending: false });
 
         if (error) throw error;
 
@@ -84,11 +86,34 @@ const Blog = () => {
           }));
           setPosts(formattedPosts);
         } else {
-          setPosts([]);
+          // Fall back to local SEO premium posts if table is empty
+          const formattedLocal = defaultBlogPosts.map(p => ({
+            id: p.slug || p.id,
+            title: p.title,
+            excerpt: p.excerpt,
+            category: p.category,
+            readTime: p.read_time,
+            date: p.publish_date,
+            image: p.featured_image,
+            featured: p.featured || false,
+            author: p.author
+          }));
+          setPosts(formattedLocal);
         }
       } catch (err) {
-        console.warn("Database fetch failed or empty table:", err);
-        setPosts([]);
+        console.warn("Database fetch failed, using high-fidelity local SEO fallback:", err);
+        const formattedLocal = defaultBlogPosts.map(p => ({
+          id: p.slug || p.id,
+          title: p.title,
+          excerpt: p.excerpt,
+          category: p.category,
+          readTime: p.read_time,
+          date: p.publish_date,
+          image: p.featured_image,
+          featured: p.featured || false,
+          author: p.author
+        }));
+        setPosts(formattedLocal);
       } finally {
         setIsLoading(false);
       }
